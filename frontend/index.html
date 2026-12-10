@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FormFlow</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+    input, textarea, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; }
+    button { background: #1a73e8; color: #fff; border: 0; cursor: pointer; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin: 8px 0; }
+    footer { margin-top: 30px; color: #666; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1>FormFlow</h1>
+  <input id="name" placeholder="Your name">
+  <textarea id="message" placeholder="Your message"></textarea>
+  <button onclick="submitForm()">Submit</button>
+  <h3>Recent submissions</h3>
+  <div id="list"></div>
+  <footer>Running version: <b id="version">loading...</b> | Health: <b id="health">...</b></footer>
+
+  <script>
+    async function load() {
+      const r = await fetch("/api/submissions");
+      const rows = await r.json();
+      document.getElementById("list").innerHTML = rows.map(
+        x => `<div class="card"><b>${x.name}</b><br>${x.message}</div>`).join("");
+    }
+    async function submitForm() {
+      const name = document.getElementById("name").value;
+      const message = document.getElementById("message").value;
+      await fetch("/api/submissions", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, message})
+      });
+      document.getElementById("message").value = "";
+      load();
+    }
+    async function info() {
+      try {
+        const v = await (await fetch("/api/version")).json();
+        document.getElementById("version").textContent = v.version;
+        const h = await (await fetch("/api/health")).json();
+        document.getElementById("health").textContent = h.status;
+      } catch (e) {
+        document.getElementById("health").textContent = "error";
+      }
+    }
+    load(); info();
+  </script>
+</body>
+</html>

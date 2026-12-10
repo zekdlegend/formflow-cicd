@@ -1,0 +1,31 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Known-good image tag to roll back to (e.g. 1.0.0-a1b2c3d)"
+        required: true
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Roll back over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          TAG: ${{ github.event.inputs.tag }}
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          envs: TAG
+          script: |
+            set -e
+            cd ~/formflow
+            sed -i "s/^TAG=.*/TAG=${TAG}/" .env
+            docker compose pull
+            docker compose up -d
+            sleep 10
+            curl -fsS http://localhost/api/health
+            echo "$(date -u +%FT%TZ) ROLLBACK to ${TAG}" >> deploy-history.log
