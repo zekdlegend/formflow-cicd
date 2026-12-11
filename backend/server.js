@@ -34,7 +34,7 @@ async function initDb(retries = 20) {
 // Health check: really talks to the database
 app.get("/api/health", async (req, res) => {
   try {
-    await pool.query("SELECT 1");
+    await pool.query("SELEC 1");
     res.json({ status: "ok", database: "reachable" });
   } catch (e) {
     res.status(503).json({ status: "error", database: "unreachable" });
